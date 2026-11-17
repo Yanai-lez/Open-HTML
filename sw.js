@@ -1,5 +1,5 @@
 // Service worker: offline support + receiving shared HTML from other apps.
-var CACHE = 'open-html-v5';
+var CACHE = 'open-html-v6';
 var SHARE_CACHE = 'open-html-share';
 var FILES = [
   './',
@@ -72,13 +72,21 @@ self.addEventListener('fetch', function (event) {
 
   if (request.method !== 'GET') return;
 
-  // Network first (so updates show up), cache as the offline fallback.
-  event.respondWith(
+  // Network first with a short timeout (so a bad connection falls back to the
+  // saved copy quickly). Only good responses are cached.
+  var fromNetwork = new Promise(function (resolve, reject) {
+    var timer = setTimeout(function () { reject(new Error('timeout')); }, 4000);
     fetch(request).then(function (response) {
-      var copy = response.clone();
-      caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
-      return response;
-    }).catch(function () {
+      clearTimeout(timer);
+      if (response && response.ok && response.type === 'basic') {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+      }
+      resolve(response);
+    }, function (err) { clearTimeout(timer); reject(err); });
+  });
+  event.respondWith(
+    fromNetwork.catch(function () {
       return caches.match(request).then(function (hit) {
         return hit || caches.match('./index.html');
       });
