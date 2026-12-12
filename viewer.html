@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open HTML - viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  p { font: 16px system-ui, sans-serif; padding: 16px; }
+</style>
+</head>
+<body>
+<p id="msg">Loading...</p>
+<script>
+// Trusted viewer. It receives the pasted HTML from the editor tab and shows it
+// in a sandboxed frame WITHOUT allow-same-origin, so the pasted code gets an
+// opaque origin and cannot read this site's storage, tokens or cache.
+(function () {
+  var opener = window.opener;
+  var msg = document.getElementById('msg');
+  if (!opener) { msg.textContent = 'Open this page from the Open HTML editor.'; return; }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== opener || e.origin !== location.origin) return;
+    if (!e.data || e.data.type !== 'open-html-code' || typeof e.data.code !== 'string') return;
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-downloads');
+    f.srcdoc = e.data.code;
+    document.body.textContent = '';
+    document.body.appendChild(f);
+  });
+
+  opener.postMessage({ type: 'open-html-ready' }, location.origin);
+})();
+</script>
+</body>
+</html>
