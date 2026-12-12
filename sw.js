@@ -1,9 +1,10 @@
 // Service worker: offline support + receiving shared HTML from other apps.
-var CACHE = 'open-html-v6';
+var CACHE = 'open-html-v7';
 var SHARE_CACHE = 'open-html-share';
 var FILES = [
   './',
   './index.html',
+  './viewer.html',
   './manifest.webmanifest',
   './favicon.ico',
   './apple-touch-icon.png',
